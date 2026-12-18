@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>きもちログ｜エンジンルーム千葉 試作</title>
+<style>
+  :root{
+    --bg:oklch(97% .01 85); --card:oklch(99.5% .003 85); --ink:oklch(26% .03 245); --sub:oklch(48% .025 245); --line:oklch(90% .012 85);
+    --main:oklch(50% .09 200); --main-soft:oklch(94% .03 200);
+    --pre:oklch(62% .13 70); --pre-soft:oklch(95% .04 80);
+    --post:oklch(45% .09 265); --post-soft:oklch(94% .025 265);
+    --ok:oklch(54% .11 150); --warn:oklch(55% .14 45); --warn-soft:oklch(95% .035 60); --focus:oklch(80% .14 80);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"BIZ UDPGothic","Hiragino Kaku Gothic ProN","Hiragino Sans","Meiryo",system-ui,sans-serif;font-size:20px;line-height:1.6}
+  header{background:var(--main);color:var(--card);padding:14px 20px;text-align:center}
+  header h1{margin:0;font-size:26px;letter-spacing:.06em}
+  header .d{font-size:17px;opacity:.9}
+  main{max-width:720px;margin:0 auto;padding:18px 16px 40px}
+  .phase{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .phase button{border:3px solid var(--line);background:var(--card);border-radius:18px;padding:12px 6px;font-family:inherit;font-size:21px;font-weight:800;color:var(--sub);cursor:pointer;line-height:1.3}
+  .phase button small{display:block;font-size:14px;font-weight:700}
+  .phase button[data-p="pre"][aria-selected="true"]{border-color:var(--pre);background:var(--pre-soft);color:var(--ink)}
+  .phase button[data-p="post"][aria-selected="true"]{border-color:var(--post);background:var(--post-soft);color:var(--ink)}
+  .phase .st{color:var(--ok)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:16px}
+  .q{font-size:22px;font-weight:800;margin:0 0 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .q .no{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--main);color:var(--card);font-size:18px;flex:none}
+  .q .opt{font-size:14px;font-weight:700;color:var(--sub);background:var(--bg);border-radius:999px;padding:0 10px}
+  body.p-pre .q .no{background:var(--pre)} body.p-post .q .no{background:var(--post)}
+  .sub-q{font-size:17px;font-weight:800;color:var(--sub);margin:4px 0 8px}
+  .faces{display:grid;gap:10px}
+  .faces.f5{grid-template-columns:repeat(5,1fr)}
+  .faces.f3{grid-template-columns:repeat(3,1fr)}
+  .faces.f2{grid-template-columns:repeat(2,1fr)}
+  .faces button{min-width:0;background:var(--bg);border:4px solid transparent;border-radius:18px;padding:10px 2px;cursor:pointer;font-family:inherit;color:var(--ink)}
+  .faces button .f{font-size:48px;display:block;line-height:1.15}
+  .faces button .l{font-size:15px;font-weight:700;color:var(--sub);display:block;line-height:1.3}
+  .faces button[aria-pressed="true"]{border-color:var(--main);background:var(--main-soft)}
+  .faces button[aria-pressed="true"] .l{color:var(--ink)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips button{border:3px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink)}
+  .chips button[aria-pressed="true"]{border-color:var(--main);background:var(--main-soft)}
+  .times{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .times input{font-size:24px;padding:8px 10px;border:2px solid var(--line);border-radius:12px;font-family:inherit;color:var(--ink);background:var(--card);min-width:0}
+  .times .calc{font-size:18px;font-weight:800;color:var(--main)}
+  textarea{width:100%;font-size:18px;padding:10px;border:2px solid var(--line);border-radius:12px;font-family:inherit;color:var(--ink);background:var(--card);min-height:64px;resize:vertical}
+  label.tl{display:block;font-size:17px;font-weight:800;color:var(--sub);margin:6px 0 4px}
+  button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+  .talk{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:14px;border-radius:16px;border:3px dashed var(--line);background:var(--card);font-size:20px;font-weight:700;color:var(--sub);cursor:pointer;font-family:inherit;margin-bottom:16px}
+  .talk[aria-pressed="true"]{border-style:solid;border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+  .save{width:100%;padding:20px;border:none;border-radius:18px;background:var(--main);color:var(--card);font-size:24px;font-weight:800;cursor:pointer;font-family:inherit;letter-spacing:.04em}
+  body.p-pre .save{background:var(--pre)} body.p-post .save{background:var(--post)}
+  .save:disabled{opacity:.4;cursor:not-allowed}
+  .hint{text-align:center;color:var(--sub);font-size:16px;margin-top:8px}
+  .done{text-align:center}
+  .done .big{font-size:80px;line-height:1.1}
+  .done h2{font-size:26px;margin:6px 0}
+  .msg{border-radius:16px;padding:14px 16px;margin:12px 0;font-weight:700}
+  .msg.warn{background:var(--warn-soft);color:var(--warn)}
+  .msg.ok{background:var(--main-soft);color:var(--main)}
+  .cmp{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 10px;align-items:center;max-width:360px;margin:10px auto;font-size:16px;font-weight:700;color:var(--sub)}
+  .cmp .e{font-size:38px;line-height:1.2}
+  .report{text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.7;white-space:pre-wrap;margin:12px 0 8px;font-family:inherit}
+  .btn{border:none;border-radius:14px;padding:12px 18px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit;background:var(--main-soft);color:var(--main)}
+  .btn.copy{background:var(--main);color:var(--card);font-size:20px;padding:14px 22px}
+  .btn.go{background:var(--post);color:var(--card)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .week{width:100%;border-collapse:collapse;text-align:center;table-layout:fixed}
+  .week col.lab{width:96px}
+  .week th{font-size:15px;color:var(--sub);font-weight:700;padding:4px 2px}
+  .week td{font-size:26px;padding:4px 2px;border-top:1px solid var(--line);line-height:1.2}
+  .week td.lab{font-size:15px;font-weight:700;color:var(--sub);text-align:left}
+  .week td.lab small{display:block;font-size:12px;font-weight:400}
+  .week td.num{font-size:15px;font-weight:700}
+  .week th.today{color:var(--main)}
+  .week .empty{color:var(--line);font-size:20px}
+  .week .pp{display:block}
+  .week .ar{display:block;font-size:11px;color:var(--sub);line-height:1}
+  .legend{font-size:14px;color:var(--sub);margin-top:8px}
+  .refl{list-style:none;margin:0;padding:0}
+  .refl li{border-top:1px solid var(--line);padding:10px 0;font-size:16px}
+  .refl .dt{font-weight:800;color:var(--main)}
+  .refl .k{display:inline-block;font-size:13px;font-weight:800;color:var(--sub);background:var(--bg);border-radius:6px;padding:0 6px;margin-right:6px}
+  details{margin-top:24px;font-size:16px}
+  details summary{cursor:pointer;color:var(--sub);padding:6px 0}
+  details .row{justify-content:flex-start;margin-top:8px}
+  details .btn{font-size:15px;padding:9px 12px;background:transparent;border:1px solid var(--line);color:var(--sub)}
+  .note{font-size:14px;color:var(--sub);margin-top:16px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ok);color:var(--card);padding:10px 20px;border-radius:999px;font-weight:700;font-size:17px;opacity:0;transition:opacity .3s;pointer-events:none;width:max-content;max-width:90vw}
+  .toast.show{opacity:1}
+  .hidden{display:none!important}
+  @media (max-width:480px){
+    .faces button .f{font-size:36px}.faces button .l{font-size:12px}.q{font-size:19px}
+    .faces{gap:5px}.faces button{padding:8px 0;border-width:3px}.card{padding:14px 10px}
+    .phase button{font-size:18px}.times input{font-size:20px;padding:6px}
+    .chips button{font-size:15px;padding:5px 10px}
+    .week td{font-size:18px;padding:4px 0}.week th{font-size:10px;padding:2px 0}.week col.lab{width:54px}.week td.lab{font-size:11px}.week td.lab small{font-size:9px}.week td.num{font-size:11px}
+  }
+</style>
+</head>
+<body class="p-pre">
+<header>
+  <h1>🌤️ きもちログ</h1>
+  <div class="d" id="date"></div>
+</header>
+
+<main>
+  <div class="phase" role="tablist">
+    <button role="tab" data-p="pre" aria-selected="true">☀️ 開始時<small id="stPre"></small></button>
+    <button role="tab" data-p="post" aria-selected="false">🌙 終了時<small id="stPost"></small></button>
+  </div>
+
+  <!-- ===== 入力 ===== -->
+  <section id="input">
+    <!-- 開始時だけ -->
+    <div class="card only-pre">
+      <p class="q"><span class="no">1</span>きょうの予定は？</p>
+      <div class="faces f2" data-key="plan"></div>
+    </div>
+    <div class="card only-pre">
+      <p class="q"><span class="no">2</span>きのうの睡眠時間 <span class="opt">生活リズムを整えたい人は 入れてね</span></p>
+      <div class="times"><input type="time" id="bed" aria-label="寝た時刻"> 〜 <input type="time" id="wake" aria-label="起きた時刻"><span class="calc" id="sleepCalc"></span></div>
+    </div>
+    <div class="card only-pre">
+      <p class="q"><span class="no">3</span>予定している勤務時間</p>
+      <div class="times"><input type="time" id="ws" aria-label="勤務の開始時刻"> 〜 <input type="time" id="we" aria-label="勤務の終了時刻"></div>
+    </div>
+
+    <!-- 両方 -->
+    <div class="card">
+      <p class="q"><span class="no" id="nBody">4</span><span id="tBody">開始時の体調</span></p>
+      <div class="sub-q">きもち</div>
+      <div class="faces f5" data-key="mood"></div>
+      <div class="sub-q" style="margin-top:12px">からだ</div>
+      <div class="faces f5" data-key="body"></div>
+    </div>
+
+    <!-- 終了時だけ -->
+    <div class="card only-post">
+      <p class="q"><span class="no">2</span>つかれた？</p>
+      <div class="faces f3" data-key="tired"></div>
+    </div>
+    <div class="card only-post">
+      <p class="q"><span class="no">3</span>お弁当</p>
+      <div class="faces f2" data-key="bento"></div>
+    </div>
+
+    <!-- 気持ちの状況（両方） -->
+    <div class="card">
+      <p class="q"><span class="no" id="nFeel">5</span>気持ちの状況 <span class="opt">いくつでも・なくてもOK</span></p>
+      <div class="chips" id="feel"></div>
+    </div>
+
+    <!-- 振り返り（終了時だけ） -->
+    <div class="card only-post">
+      <p class="q"><span class="no">5</span>振り返り <span class="opt">なくてもOK</span></p>
+      <label class="tl" for="rGood">😊 できたこと</label>
+      <textarea id="rGood" maxlength="200" placeholder="例：封入作業を最後までできた"></textarea>
+      <label class="tl" for="rHard">🤔 むずかしかったこと・つぎに がんばること</label>
+      <textarea id="rHard" maxlength="200" placeholder="例：午後は集中が切れた。休けいを早めにとる"></textarea>
+    </div>
+
+    <button class="talk" id="talk" aria-pressed="false">💬 支援員さんと はなしたい</button>
+    <button class="save" id="save" disabled>きろくする</button>
+    <div class="hint" id="hint"></div>
+  </section>
+
+  <!-- ===== 完了 ===== -->
+  <section id="done" class="hidden">
+    <div class="card done">
+      <div class="big" id="doneFace">🌱</div>
+      <h2 id="doneTitle">きろくしました</h2>
+      <div id="doneMsg"></div>
+      <div class="sub-q" style="text-align:left;margin-top:14px">📋 報告用の文（コピーして貼りつけてね）</div>
+      <div class="report" id="report"></div>
+      <div class="row">
+        <button class="btn copy" id="copy">📋 コピーする</button>
+        <button class="btn go hidden" id="toPost">🌙 終了時の きろくへ</button>
+        <button class="btn" id="redo">✏️ なおす</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 1週間 ===== -->
+  <div class="card">
+    <p class="q" style="font-size:20px">📅 この1週間</p>
+    <table class="week" id="week"></table>
+    <div class="legend">きもち・からだは、上が ☀️開始時、下が 🌙終了時 だよ</div>
+  </div>
+
+  <div class="card">
+    <p class="q" style="font-size:20px">📝 振り返りと 気持ちの状況</p>
+    <ul class="refl" id="refl"></ul>
+  </div>
+
+  <details>
+    <summary>支援員さん向け</summary>
+    <div class="row">
+      <button class="btn" id="csv">⬇ CSVで書き出す</button>
+      <button class="btn" id="demo">見本データを入れる</button>
+      <button class="btn" id="clear">記録を全部消す</button>
+    </div>
+  </details>
+  <p class="note">試作版です。記録はこの端末のブラウザの中だけに保存され、外には送られません。医療的な判断には使わず、体調が心配なときは支援員さんや主治医に相談してください。</p>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const OPT={
+  plan:[["🏠","在宅"],["🏢","通所"]],
+  mood:[["😣","つらい"],["😟","すこし つらい"],["😐","ふつう"],["🙂","よい"],["😄","とても よい"]],
+  body:[["🤒","わるい"],["😷","すこし わるい"],["😐","ふつう"],["🙂","よい"],["💪","とても よい"]],
+  tired:[["😩","とても つかれた"],["😮‍💨","すこし"],["😊","げんき"]],
+  bento:[["🍱","食べた"],["🚫","食べていない"]]
+};
+const FEEL=["おちついている","やる気がある","たのしい","ほっとした","そわそわ","不安","イライラ","落ちこみ","ねむい","あたまが いっぱい"];
+const NEED={pre:["plan","ws","we","mood","body"],post:["mood","body","tired","bento"]};
+const NEED_LABEL={plan:"1",ws:"3",we:"3",mood:"体調",body:"体調",tired:"2",bento:"3"};
+
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const W="日月火水木金土";
+const KEY="er_kimochi_v3";
+const today=()=>dkey(new Date());
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast=t=>{$("toast").textContent=t;$("toast").classList.add("show");clearTimeout(toast._);toast._=setTimeout(()=>$("toast").classList.remove("show"),1800)};
+
+/* ---- データ（前の版の記録も引きつぐ） ---- */
+let logs={};try{logs=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+try{
+  const v2=JSON.parse(localStorage.getItem("er_kimochi_v2"))||{};
+  const v1=JSON.parse(localStorage.getItem("er_kimochi_simple"))||{};
+  let moved=false;
+  for(const k in v2){if(!logs[k]){logs[k]=v2[k];moved=true}}
+  for(const k in v1){if(!logs[k]){logs[k]={pre:v1[k]};moved=true}}
+  if(moved)localStorage.setItem(KEY,JSON.stringify(logs));
+}catch(e){}
+const save=()=>localStorage.setItem(KEY,JSON.stringify(logs));
+const rec=(p,k=today())=>logs[k]&&logs[k][p];
+function lastPre(){const ks=Object.keys(logs).filter(k=>k<today()&&logs[k].pre).sort();return ks.length?logs[ks[ks.length-1]].pre:null}
+
+let phase="pre",form={};
+const blank=()=>({plan:null,bed:"",wake:"",ws:"",we:"",mood:null,body:null,tired:null,bento:null,feel:[],good:"",hard:"",talk:false});
+
+/* ---- 部品 ---- */
+document.querySelectorAll(".faces").forEach(box=>{
+  const k=box.dataset.key;
+  OPT[k].forEach(([f,l],i)=>{
+    const b=document.createElement("button");b.type="button";b.setAttribute("aria-pressed","false");b.setAttribute("aria-label",l);
+    b.innerHTML=`<span class="f" aria-hidden="true">${f}</span><span class="l">${l}</span>`;
+    b.onclick=()=>{form[k]=i+1;paint()};box.appendChild(b);
+  });
+});
+FEEL.forEach(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.setAttribute("aria-pressed","false");
+  b.onclick=()=>{form.feel=form.feel.includes(t)?form.feel.filter(x=>x!==t):[...form.feel,t];paint()};$("feel").appendChild(b)});
+["bed","wake","ws","we"].forEach(id=>$(id).addEventListener("input",e=>{form[id]=e.target.value;paint()}));
+$("rGood").addEventListener("input",e=>form.good=e.target.value);
+$("rHard").addEventListener("input",e=>form.hard=e.target.value);
+$("talk").onclick=()=>{form.talk=!form.talk;paint()};
+
+/* ---- 時間の計算・表示 ---- */
+const jt=hm=>{if(!hm)return"";const[h,m]=hm.split(":").map(Number);return m?`${h}時${m}分`:`${h}時`};
+function sleepHours(bed,wake){if(!bed||!wake)return null;const t=s=>{const[h,m]=s.split(":").map(Number);return h*60+m};let d=t(wake)-t(bed);if(d<=0)d+=1440;return Math.round(d/60*10)/10}
+
+/* ---- フェーズ ---- */
+function setPhase(p){
+  phase=p;document.body.className="p-"+p;
+  document.querySelectorAll(".phase button").forEach(b=>b.setAttribute("aria-selected",b.dataset.p===p));
+  document.querySelectorAll(".only-pre").forEach(e=>e.classList.toggle("hidden",p!=="pre"));
+  document.querySelectorAll(".only-post").forEach(e=>e.classList.toggle("hidden",p!=="post"));
+  $("nBody").textContent=p==="pre"?"4":"1"; $("tBody").textContent=p==="pre"?"開始時の体調":"体調";
+  $("nFeel").textContent=p==="pre"?"5":"4";
+  $("save").textContent=p==="pre"?"開始時を きろくする":"終了時を きろくする";
+  const r=rec(p);
+  form={...blank(),...(r||{}),feel:[...((r&&r.feel)||[])]};
+  if(!r&&p==="pre"){const lp=lastPre();if(lp){form.plan=lp.plan??null;form.bed=lp.bed||"";form.wake=lp.wake||"";form.ws=lp.ws||"";form.we=lp.we||""}
+    if(!form.ws){form.ws="10:00";form.we="15:00"}}
+  fillInputs();
+  if(r)showDone();else showInput();
+  paint();
+}
+document.querySelectorAll(".phase button").forEach(b=>b.onclick=()=>setPhase(b.dataset.p));
+function fillInputs(){["bed","wake","ws","we"].forEach(id=>$(id).value=form[id]||"");$("rGood").value=form.good||"";$("rHard").value=form.hard||""}
+
+function paint(){
+  document.querySelectorAll(".faces").forEach(box=>[...box.children].forEach((c,j)=>c.setAttribute("aria-pressed",form[box.dataset.key]===j+1)));
+  [...$("feel").children].forEach(c=>c.setAttribute("aria-pressed",form.feel.includes(c.textContent)));
+  $("talk").setAttribute("aria-pressed",form.talk);
+  const h=sleepHours(form.bed,form.wake);$("sleepCalc").textContent=h!=null?`（${h}時間）`:"";
+  const miss=[...new Set(NEED[phase].filter(k=>!form[k]).map(k=>NEED_LABEL[k]))];
+  $("save").disabled=miss.length>0;
+  $("hint").textContent=miss.length?`まだ：${miss.join("・")}`:"これで OK！";
+  const a=rec("pre"),b=rec("post");
+  $("stPre").innerHTML=a?`<span class="st">✔ ${a.t} きろくずみ</span>`:"まだ";
+  $("stPost").innerHTML=b?`<span class="st">✔ ${b.t} きろくずみ</span>`:"まだ";
+}
+function showInput(){$("done").classList.add("hidden");$("input").classList.remove("hidden")}
+
+$("save").onclick=()=>{
+  if($("save").disabled)return;
+  const t=new Date().toTimeString().slice(0,5);
+  const r=phase==="pre"
+    ?{plan:form.plan,bed:form.bed,wake:form.wake,ws:form.ws,we:form.we,mood:form.mood,body:form.body,feel:form.feel,talk:form.talk,t}
+    :{mood:form.mood,body:form.body,tired:form.tired,bento:form.bento,feel:form.feel,good:form.good.trim(),hard:form.hard.trim(),talk:form.talk,t};
+  logs[today()]={...(logs[today()]||{}),[phase]:r};save();showDone();renderWeek();renderRefl();paint();
+  window.scrollTo({top:0,behavior:"smooth"});
+};
+$("redo").onclick=()=>{showInput();paint()};
+$("toPost").onclick=()=>setPhase("post");
+
+/* ---- 報告用の文（いつものテンプレートの形） ---- */
+const lab=(k,v)=>v?OPT[k][v-1][1].replace(/ /g,""):"";
+function reportText(p){
+  const r=rec(p);if(!r)return"";
+  const feel=r.feel&&r.feel.length?r.feel.join("・"):"";
+  if(p==="pre"){
+    const h=sleepHours(r.bed,r.wake);
+    return [
+      "【開始時】","おはようございます。本日もよろしくお願いします。",
+      `本日の予定：${lab("plan",r.plan)}`,
+      `前日の睡眠時間：${r.bed&&r.wake?`${jt(r.bed)}～${jt(r.wake)}（${h}時間）`:"　時～　時"}`,
+      `予定している勤務時間：${jt(r.ws)}～${jt(r.we)}`,
+      `開始時の体調：きもち「${lab("mood",r.mood)}」／からだ「${lab("body",r.body)}」`,
+      feel?`気持ちの状況：${feel}`:null,
+      r.talk?"※支援員さんとお話ししたいことがあります。":null
+    ].filter(x=>x!==null).join("\n");
+  }
+  const lines=[
+    "【終了時】",
+    `体調：きもち「${lab("mood",r.mood)}」／からだ「${lab("body",r.body)}」／つかれ「${lab("tired",r.tired)}」`,
+    feel?`気持ちの状況：${feel}`:null,
+    `お弁当：${lab("bento",r.bento)}`
+  ];
+  if(r.good||r.hard){lines.push("振り返り：");if(r.good)lines.push(`・できたこと：${r.good}`);if(r.hard)lines.push(`・むずかしかったこと／次にがんばること：${r.hard}`)}
+  if(r.talk)lines.push("※支援員さんとお話ししたいことがあります。");
+  return lines.filter(x=>x!==null).join("\n");
+}
+$("copy").onclick=async()=>{
+  const txt=$("report").textContent;
+  try{await navigator.clipboard.writeText(txt)}catch(e){
+    const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(_){}ta.remove();
+  }
+  toast("コピーしました 📋");
+};
+
+function showDone(){
+  const r=rec(phase),a=rec("pre");
+  $("input").classList.add("hidden");$("done").classList.remove("hidden");
+  $("doneFace").textContent=OPT.mood[r.mood-1][0];
+  let m="";
+  if(phase==="pre"){
+    $("doneTitle").textContent="開始時 きろくしました";
+    const h=sleepHours(r.bed,r.wake);
+    if(r.talk||r.mood<=2||r.body<=2)m=`<div class="msg warn">💬 作業の まえに、支援員さんに 声をかけてみよう</div>`;
+    else if(h!=null&&h<5)m=`<div class="msg warn">😪 ねむりが 少なめだね。むりせず、休けいも とろう</div>`;
+    else m=`<div class="msg ok">きょうの 作業も がんばってね 🌱</div>`;
+    $("toPost").classList.toggle("hidden",!!rec("post"));
+  }else{
+    $("doneTitle").textContent="終了時 きろくしました";
+    if(a)m+=`<div class="cmp"><span>きもち</span><span class="e">${OPT.mood[a.mood-1][0]}</span><span>→</span><span class="e">${OPT.mood[r.mood-1][0]}</span>
+      <span>からだ</span><span class="e">${OPT.body[a.body-1][0]}</span><span>→</span><span class="e">${OPT.body[r.body-1][0]}</span></div>`;
+    const worse=a&&(r.mood<a.mood||r.body<a.body);
+    if(r.talk||r.mood<=2||r.body<=2)m+=`<div class="msg warn">💬 帰るまえに、支援員さんに 声をかけてみよう</div>`;
+    else if(r.tired===1||worse)m+=`<div class="msg warn">🍵 おつかれさま。きょうは ゆっくり 休もうね</div>`;
+    else m+=`<div class="msg ok">おつかれさまでした 🌙</div>`;
+    $("toPost").classList.add("hidden");
+  }
+  $("doneMsg").innerHTML=m+`<div style="font-size:16px;color:var(--sub)">${r.t} に きろく</div>`;
+  $("report").textContent=reportText(phase);
+}
+
+/* ---- 1週間 ---- */
+function renderWeek(){
+  const ds=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);ds.push(d)}
+  const t=today();
+  let h=`<colgroup><col class="lab">${ds.map(()=>"<col>").join("")}</colgroup><tr><th></th>${ds.map(d=>`<th class="${dkey(d)===t?"today":""}">${dkey(d)===t?"きょう":(d.getMonth()+1)+"/"+d.getDate()}<br>${W[d.getDay()]}</th>`).join("")}</tr>`;
+  const cell=(k,r)=>r&&r[k]?`<span class="pp" title="${OPT[k][r[k]-1][1]}">${OPT[k][r[k]-1][0]}</span>`:`<span class="pp empty">・</span>`;
+  const L=d=>logs[dkey(d)]||{};
+  h+=`<tr><td class="lab">予定</td>${ds.map(d=>`<td>${cell("plan",L(d).pre)}</td>`).join("")}</tr>`;
+  [["mood","きもち"],["body","からだ"]].forEach(([k,lb])=>{
+    h+=`<tr><td class="lab">${lb}<small>開始／終了</small></td>${ds.map(d=>{const a=L(d).pre,b=L(d).post;return (a&&a[k])||(b&&b[k])?`<td>${cell(k,a)}<span class="ar">↓</span>${cell(k,b)}</td>`:`<td><span class="empty">・</span></td>`}).join("")}</tr>`;
+  });
+  h+=`<tr><td class="lab">ねむり</td>${ds.map(d=>{const p=L(d).pre;const hh=p&&sleepHours(p.bed,p.wake);return hh!=null&&hh!==false?`<td class="num">${hh}h</td>`:`<td><span class="empty">・</span></td>`}).join("")}</tr>`;
+  h+=`<tr><td class="lab">つかれ</td>${ds.map(d=>`<td>${cell("tired",L(d).post)}</td>`).join("")}</tr>`;
+  h+=`<tr><td class="lab">お弁当</td>${ds.map(d=>`<td>${cell("bento",L(d).post)}</td>`).join("")}</tr>`;
+  h+=`<tr><td class="lab">はなしたい</td>${ds.map(d=>{const x=L(d);return `<td style="font-size:20px">${(x.pre&&x.pre.talk)||(x.post&&x.post.talk)?"💬":""}</td>`}).join("")}</tr>`;
+  $("week").innerHTML=h;
+}
+/* ---- 振り返りと気持ちの状況（開始時・終了時を分けて） ---- */
+function renderRefl(){
+  const ks=Object.keys(logs).sort().reverse().slice(0,7).filter(k=>{const x=logs[k];return (x.pre&&x.pre.feel&&x.pre.feel.length)||(x.post&&((x.post.feel&&x.post.feel.length)||x.post.good||x.post.hard))});
+  $("refl").innerHTML=ks.length?ks.map(k=>{const x=logs[k],a=x.pre||{},b=x.post||{};const d=new Date(k+"T00:00");
+    return `<li><div class="dt">${d.getMonth()+1}/${d.getDate()}（${W[d.getDay()]}）</div>
+      ${a.feel&&a.feel.length?`<div><span class="k">☀️ 開始時の気持ち</span>${a.feel.map(esc).join("・")}</div>`:""}
+      ${b.feel&&b.feel.length?`<div><span class="k">🌙 終了時の気持ち</span>${b.feel.map(esc).join("・")}</div>`:""}
+      ${b.good?`<div><span class="k">😊 できたこと</span>${esc(b.good)}</div>`:""}
+      ${b.hard?`<div><span class="k">🤔 むずかしかったこと</span>${esc(b.hard)}</div>`:""}</li>`}).join("")
+    :`<li style="color:var(--sub)">まだありません。「気持ちの状況」や「振り返り」を入れると、ここに並ぶよ。</li>`;
+}
+
+/* ---- 支援員さん向け ---- */
+$("csv").onclick=()=>{
+  const head=["日付","開始 時刻","予定","寝た時刻","起きた時刻","睡眠(時間)","勤務 開始","勤務 終了","開始 きもち(1-5)","開始 からだ(1-5)","開始 気持ちの状況","開始 はなしたい",
+              "終了 時刻","終了 きもち(1-5)","終了 からだ(1-5)","つかれ(1-3/1=とても)","お弁当","終了 気持ちの状況","できたこと","むずかしかったこと・次にがんばること","終了 はなしたい","きもちの変化","からだの変化"];
+  const dif=(x,y)=>x&&y?(y-x>0?"+":"")+(y-x):"";
+  const rows=[head].concat(Object.keys(logs).sort().map(k=>{const a=logs[k].pre||{},b=logs[k].post||{};
+    return [k,a.t||"",lab("plan",a.plan),a.bed||"",a.wake||"",sleepHours(a.bed,a.wake)??"",a.ws||"",a.we||"",a.mood||"",a.body||"",(a.feel||[]).join("・"),a.talk?"あり":"",
+            b.t||"",b.mood||"",b.body||"",b.tired||"",lab("bento",b.bento),(b.feel||[]).join("・"),b.good||"",b.hard||"",b.talk?"あり":"",dif(a.mood,b.mood),dif(a.body,b.body)]}));
+  const csv="﻿"+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  const el=document.createElement("a");el.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));el.download=`きもちログ_${today()}.csv`;el.click();
+};
+$("demo").onclick=()=>{
+  if(!confirm("きょう以外の6日分に、見本データを入れます。よいですか？"))return;
+  const P=[[2,"23:30","07:00",4,4,["おちついている"],4,3,2,1,["ほっとした"],"PC入力を時間内に終えられた",""],
+           [2,"00:30","07:00",3,3,["ねむい"],3,3,2,1,[],"",""],
+           [1,"02:00","06:30",2,3,["不安","そわそわ"],2,2,1,2,["あたまが いっぱい"],"","午後に集中が切れた。早めに休けいをとる"],
+           [2,"23:00","07:00",3,3,[],4,3,3,1,["たのしい"],"封入を最後までできた",""],
+           [2,"23:00","06:30",4,5,["やる気がある"],4,4,2,1,[],"",""],
+           [1,"23:30","07:00",4,4,["おちついている"],5,4,3,1,["ほっとした"],"メールの報告を自分で書けた","次は件名をもっと短く"]];
+  for(let i=6;i>=1;i--){const d=new Date();d.setDate(d.getDate()-i);const[pl,bd,wk,m,b,f1,m2,b2,ti,be,f2,g,hd]=P[6-i];
+    logs[dkey(d)]={pre:{plan:pl,bed:bd,wake:wk,ws:"10:00",we:"15:00",mood:m,body:b,feel:f1,talk:m<=2,t:"09:55"},
+                   post:{mood:m2,body:b2,tired:ti,bento:be,feel:f2,good:g,hard:hd,talk:false,t:"15:00"}}}
+  save();renderWeek();renderRefl();
+};
+$("clear").onclick=()=>{if(confirm("記録を全部消します。よいですか？")){logs={};save();["er_kimochi_v2","er_kimochi_simple"].forEach(k=>localStorage.removeItem(k));setPhase("pre");renderWeek();renderRefl()}};
+
+(function init(){
+  const d=new Date();$("date").textContent=`${d.getMonth()+1}月${d.getDate()}日（${W[d.getDay()]}）`;
+  setPhase(rec("pre")&&!rec("post")?"post":"pre");
+  renderWeek();renderRefl();
+})();
+</script>
+</body>
+</html>
